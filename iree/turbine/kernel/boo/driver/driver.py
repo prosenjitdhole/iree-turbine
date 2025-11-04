@@ -16,6 +16,7 @@ import shlex
 import statistics
 import sys
 from functools import partial
+import subprocess
 
 import torch
 from torch.autograd.profiler_util import FunctionEvent
@@ -187,6 +188,11 @@ def main(args: list[str] = sys.argv[1:]) -> int:
                     devices,
                     meta_args.verbose,
                 )
+            except subprocess.TimeoutExpired as exc :
+                if meta_args.verbose:
+                    traceback.print_exception(exc)
+                csv_row += ["N.A."] * len(csv_stats)
+                continue
             except Exception as exc:
                 if meta_args.verbose:
                     traceback.print_exception(exc)
