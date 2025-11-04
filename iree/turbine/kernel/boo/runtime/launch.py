@@ -182,7 +182,11 @@ def user_flags_jit_callback(
         cl_list = ["iree-compile"] + flags + [str(mlir_path), "-o", str(vmfb_path)]
         command = shlex.join(cl_list)
         (vmfb_path.parent / f"compile_command_{vmfb_path.stem}.txt").write_text(command)
-        ret = subprocess.run(command, capture_output=True, shell=True, timeout=10)
+        try : 
+            ret = subprocess.run(command, capture_output=True, shell=True, timeout=10)
+        except subprocess.TimeoutExpired as e:
+            logger.warning("Process timed out. See message:\n%s", str(e))
+            raise e 
         if ret.returncode != 0:
             raise RuntimeError(
                 f"Failed compilation for kernel {mlir_path.stem}. "
@@ -218,7 +222,11 @@ def user_flags_jit_callback(
             mlir_path = Path(td) / "source.mlir"
             mlir_path.write_text(source)
             vmfb_path = Path(td) / "target.vmfb"
-            vmfb = _compile(flags, mlir_path, vmfb_path)
+            try :
+                vmfb = _compile(flags, mlir_path, vmfb_path)
+            except subprocess.TimeoutExpired :
+                logger.debug(f"Process timed out while generating vmfb for \n {source}")
+                raise
             return VmModule.copy_buffer(vm_instance, vmfb)
 
     return callback
